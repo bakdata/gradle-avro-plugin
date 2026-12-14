@@ -82,4 +82,22 @@ class EnumHandlingFunctionalSpec extends FunctionalSpec {
         projectFile(buildOutputClassPath("example/avro/User.class")).file
         projectFile(buildOutputClassPath("example/avro/MyEnum.class")).file
     }
+
+    def "regenerates the record when only its referenced enum changes"() {
+        given:
+        copyResource("enumSimple.avsc", avroDir)
+        copyResource("enumUseSimple.avsc", avroDir)
+        def enumSchema = new File(avroDir, "enumSimple.avsc")
+        def record = projectFile("build/generated-main-avro-java/example/avro/User.java")
+        run("generateAvroJava")
+        assert record.text.contains("three")
+
+        when:
+        enumSchema.text = enumSchema.text.replace("three", "four")
+        run("generateAvroJava")
+
+        then:
+        record.text.contains("four")
+        !record.text.contains("three")
+    }
 }
