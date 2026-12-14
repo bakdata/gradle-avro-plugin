@@ -53,6 +53,27 @@ class AvroPluginSpec extends Specification {
         testGenerateAvroJavaTask.outputDir.get().asFile == project.file("build/generated-test-avro-java")
     }
 
+    def "regenerates Java when a changed schema has an older timestamp than the output"() {
+        given:
+        project.apply(plugin: AvroPlugin)
+        def schema = project.file("src/main/avro/user.avsc")
+        schema.parentFile.mkdirs()
+        schema.text = getClass().getResource("user.avsc").text
+        def task = mainGenerateAvroJavaTask
+        def output = task.outputDir.file("example/avro/User.java").get().asFile
+        task.process()
+        assert output.text.contains("favorite_color")
+
+        when:
+        schema.text = schema.text.replace("favorite_color", "favorite_colour")
+        assert schema.setLastModified(output.lastModified() - 10000)
+        task.process()
+
+        then:
+        output.text.contains("favorite_colour")
+        !output.text.contains("favorite_color")
+    }
+
     OutputDirTask getTask(String name) {
         return project.tasks.getByName(name) as OutputDirTask
     }
