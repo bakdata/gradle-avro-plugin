@@ -415,7 +415,8 @@ public class GenerateAvroJavaTask extends OutputDirTask {
             String path = FileUtils.projectRelativePath(projectLayout, file);
             for (Schema schema : processingState.getSchemasForLocation(path)) {
                 try {
-                    compile(new SpecificCompiler(schema), file);
+                    // A record embeds referenced schemas. Let Gradle track all inputs instead of checking only this file's timestamp.
+                    compile(new SpecificCompiler(schema), null);
                 } catch (IOException ex) {
                     throw new GradleException(String.format("Failed to compile schema definition file %s", path), ex);
                 }
